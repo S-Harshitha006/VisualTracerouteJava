@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Visual Traceroute Map</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    html, body {
+      height: 100%;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+    }
+    #map {
+      position: absolute;
+      inset: 0; /* top:0 right:0 bottom:0 left:0 */
+    }
+    .legend {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: white;
+      padding: 8px 10px;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.15);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      font-size: 12px;
+      z-index: 9999;
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <div class="legend">
+    <b>Live Path</b><br>
+    Markers = hops<br>
+    Line = route
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // Map init
+    const map = L.map('map', {
+      worldCopyJump: true,
+      preferCanvas: true
+    }).setView([20, 0], 2);
+
+    // --- Tile providers with automatic failover ---
+    const providers = [
+      {
+        name: "OSM",
+        url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", // single host avoids subdomain blocks
+        options: {
+          maxZoom: 19,
+          crossOrigin: true,
+          attribution: '&copy; OpenStreetMap contributors'
+        }
+      },
+      {
+        name: "OSM.de",
+        url: "https://{s}.tile.openstreetmap.de/tiles/osmde/{z}/{x}/{y}.png",
+        options: {
+          subdomains: ['a','b','c'],
+          maxZoom: 19,
+          crossOrigin: true,
+          attribution: '&copy; OpenStreetMap contributors, Tiles: openstreetmap.de'
+        }
+      },
+      {
+        name: "Carto Light",
+        url: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+        options: {
+          subdomains: 'abcd',
+          maxZoom: 20,
+          crossOrigin: true,
+          attribution: '&copy; OpenStreetMap &copy; CARTO'
+        }
+      }
+    ];
+
+    let baseLayer = null;
+    let providerIndex = 0;
+    let errorCount = 0;
+
+    function useProvider(i) {
+      providerIndex = i;
+      if (baseLayer) {
+        baseLayer.off('tileerror', onTileError);
+        map.removeLayer(baseLayer);
+      }
+      const p = providers[i];
+      baseLayer = L.tileLayer(p.url, p.options).addTo(map);
+      errorCount = 0;
+      baseLayer.on('tileerror', onTileError);
+      console.log('Using tiles:', p.name);
+    }
+
+    function onTileError() {
+      errorCount++;
+      // If many tiles fail quickly, hop to the next provider
+      if (errorCount >= 6) {
+        console.warn('Too many tile errors; switching provider…');
+        useProvider((providerIndex + 1) % providers.length);
+      }
+    }
+
+    useProvider(0); // start with main OSM
+
+    // --- Path drawing / live hops ---
+    let path = [];
+    let polyline = L.polyline(path, { weight: 3 }).addTo(map);
+
+    window.resetMap = function() {
+      path = [];
+      polyline.setLatLngs(path);
+      map.setView([20, 0], 2);
+    };
+
+    window.addHop = function(lat, lon, label) {
+      const ll = [lat, lon];
+      path.push(ll);
+      polyline.setLatLngs(path);
+      L.marker(ll).addTo(map).bindPopup(label);
+
+      if (path.length === 1) {
+        // First hop: center/zoom to region
+        map.setView(ll, 5);
+      } else {
+        // Fit all hops
+        const bounds = L.latLngBounds(path);
+        map.fitBounds(bounds, { padding: [30, 30] });
+      }
+    };
+
+    // Ensure Leaflet recalculates size when WebView resizes
+    window.onresize = function() {
+      map.invalidateSize();
+    };
+  </script>
+</body>
+</html>
+
+
+
+
+
