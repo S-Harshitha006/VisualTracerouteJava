@@ -126,3 +126,8 @@ B.E Computer Science and Engineering
 ## 📄 License
 
 This project is open-source and available under the MIT License.
+
+[![Java](https://img.shields.io/badge/Java-17-orange)]()
+[![License](https://img.shields.io/github/license/S-Harshitha006/VisualTracerouteJava)]()
+[![Last Commit](https://img.shields.io/github/last-commit/S-Harshitha006/VisualTracerouteJava)]()
+[![Stars](https://img.shields.io/github/stars/S-Harshitha006/VisualTracerouteJava)]()
